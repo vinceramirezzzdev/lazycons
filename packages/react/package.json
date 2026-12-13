@@ -1,0 +1,26 @@
+{
+  "name": "@lazycons/react",
+  "version": "0.1.0",
+  "description": "React wrapper for Lazycons.",
+  "type": "module",
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "dependencies": {
+    "@lazycons/core": "^0.1.0"
+  },
+  "sideEffects": false,
+  "license": "MIT",
+  "files": [
+    "src",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
+}
