@@ -1912,17 +1912,21 @@ main {
   position: fixed;
   inset: 56px 0 0;
   z-index: 19;
-  background: rgba(255, 255, 255, 0);
-  backdrop-filter: blur(0);
-  -webkit-backdrop-filter: blur(0);
-  pointer-events: none;
-  transition: background 0.35s, backdrop-filter 0.35s, -webkit-backdrop-filter 0.35s;
-}
-.sheet.is-open {
-  background: rgba(255, 255, 255, 0.72);
+  /* near-solid white: the page must not show through even where the blur doesn't render
+     (WebKit is flaky with backdrop-filter, so it stays fixed and only opacity animates) */
+  background: rgba(255, 255, 255, 0.96);
   backdrop-filter: saturate(180%) blur(24px);
   -webkit-backdrop-filter: saturate(180%) blur(24px);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.3s, visibility 0s 0.3s;
+}
+.sheet.is-open {
+  opacity: 1;
+  visibility: visible;
   pointer-events: auto;
+  transition: opacity 0.3s;
 }
 .sheet-panel {
   display: flex;
