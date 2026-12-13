@@ -1,0 +1,20 @@
+{
+  "name": "@lazycons/core",
+  "version": "0.1.0",
+  "description": "Zero-dependency runtime for Lazycons: spring motion, synthesized sound, triggers and the lazy personality.",
+  "type": "module",
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "sideEffects": true,
+  "license": "MIT",
+  "files": [
+    "src",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
+}

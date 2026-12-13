@@ -1,0 +1,20 @@
+{
+  "name": "@lazycons/icons",
+  "version": "0.1.0",
+  "description": "Lazycons icon definitions: SVG, moving parts, motion recipe and sound recipe.",
+  "type": "module",
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "sideEffects": false,
+  "license": "MIT",
+  "files": [
+    "src",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
+}
