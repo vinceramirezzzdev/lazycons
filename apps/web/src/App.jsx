@@ -278,7 +278,7 @@ export default function App() {
       {page === 'icons' ? <AllIcons key={route} /> : page === 'docs' ? <Docs /> : <Home lazy={lazy} audio={audio} />}
 
       <footer className="foot">
-        Lazycons · icons for the lazy · <Link to="/docs">Docs</Link> · <Link to="/icons">All icons</Link> · MIT
+        Lazycons · icons for the lazy · <Link to="/docs">Docs</Link> · <Link to="/icons">All icons</Link> · MIT · Developed by lazzzydev
       </footer>
     </div>
   )

@@ -6,8 +6,7 @@ Lazycons is a set of icon packages (`@lazycons/core`, `@lazycons/icons`, `@lazyc
 
 Please report security issues **privately**, not in a public issue:
 
-- On GitHub: open the repository's **Security** tab and choose **Report a vulnerability**.
-- Or email: **security@YOUR-DOMAIN** <!-- replace with a real address before publishing -->
+- On GitHub: open the [Security tab](https://github.com/vinceramirezzzdev/lazycons/security) of this repository and choose **Report a vulnerability**.
 
 Tell us what you found, how to reproduce it, and which version you used. We will reply within 5 working days, keep you posted while we fix it, and credit you in the release notes if you like.
 
@@ -33,5 +32,5 @@ Not in scope:
 
 - Publishing to npm happens only from the repository's GitHub Actions workflow, with [npm provenance](https://docs.npmjs.com/generating-provenance-statements), so every version can be traced to the commit that built it.
 - The npm and GitHub accounts that can publish use two-factor authentication.
-- The npm token is an automation token kept as a GitHub secret, never in the code.
+- The npm token is a short-lived, publish-only token kept as a GitHub secret, never in the code.
 - Dependabot watches the build tools and workflow actions for known problems.

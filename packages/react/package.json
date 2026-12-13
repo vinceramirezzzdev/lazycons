@@ -2,6 +2,23 @@
   "name": "@lazycons/react",
   "version": "0.1.0",
   "description": "React wrapper for Lazycons.",
+  "keywords": [
+    "icons",
+    "animated-icons",
+    "react",
+    "svg",
+    "sound"
+  ],
+  "author": "lazzzydev",
+  "homepage": "https://github.com/vinceramirezzzdev/lazycons#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vinceramirezzzdev/lazycons.git",
+    "directory": "packages/react"
+  },
+  "bugs": {
+    "url": "https://github.com/vinceramirezzzdev/lazycons/issues"
+  },
   "type": "module",
   "main": "./src/index.js",
   "exports": {

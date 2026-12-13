@@ -2,6 +2,24 @@
   "name": "@lazycons/core",
   "version": "0.1.0",
   "description": "Zero-dependency runtime for Lazycons: spring motion, synthesized sound, triggers and the lazy personality.",
+  "keywords": [
+    "icons",
+    "animated-icons",
+    "animation",
+    "sound",
+    "web-audio",
+    "svg"
+  ],
+  "author": "lazzzydev",
+  "homepage": "https://github.com/vinceramirezzzdev/lazycons#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vinceramirezzzdev/lazycons.git",
+    "directory": "packages/core"
+  },
+  "bugs": {
+    "url": "https://github.com/vinceramirezzzdev/lazycons/issues"
+  },
   "type": "module",
   "main": "./src/index.js",
   "exports": {

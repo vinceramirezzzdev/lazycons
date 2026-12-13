@@ -2,6 +2,22 @@
   "name": "@lazycons/icons",
   "version": "0.1.0",
   "description": "Lazycons icon definitions: SVG, moving parts, motion recipe and sound recipe.",
+  "keywords": [
+    "icons",
+    "animated-icons",
+    "svg",
+    "icon-set"
+  ],
+  "author": "lazzzydev",
+  "homepage": "https://github.com/vinceramirezzzdev/lazycons#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vinceramirezzzdev/lazycons.git",
+    "directory": "packages/icons"
+  },
+  "bugs": {
+    "url": "https://github.com/vinceramirezzzdev/lazycons/issues"
+  },
   "type": "module",
   "main": "./src/index.js",
   "exports": {
