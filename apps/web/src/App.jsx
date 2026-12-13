@@ -29,11 +29,6 @@ const INKS = [
   { name: 'Graphite', value: '#6e6e73' },
   { name: 'Silver', value: '#a1a1a6' },
 ]
-const TRIGGERS = [
-  { id: 'hover', label: 'Hover' },
-  { id: 'click', label: 'Click' },
-  { id: 'mount', label: 'Appear' },
-]
 const DEFAULT_TUNE = { kick: 1, stiffness: 1, damping: 1, pitch: 1, volume: 1 }
 const TUNERS = [
   { key: 'kick', label: 'Kick', min: 0.3, max: 2 },
@@ -73,7 +68,7 @@ const MARK_SVG = MARK('#1d1d1f', '#fff')
 /** The faces of the set: shown in the hero, the sampler and the wall. */
 const FEATURED_IDS = ['rocket', 'bell', 'heart', 'star', 'chat', 'camera', 'send', 'sun', 'moon', 'flame', 'lock', 'settings']
 const featured = [...FEATURED_IDS.map((id) => byId[id]).filter(Boolean), ...icons.filter((i) => !FEATURED_IDS.includes(i.id))].slice(0, 12)
-/** The library shows one small page at a time: no endless scroll, and glass icons are heavy to draw. */
+/** Pages of the full library: one small page at a time, no endless scroll; glass icons are heavy to draw. */
 const PAGE = 24
 const COUNT = icons.length.toLocaleString('en-US')
 const matches = (icon, q) => !q || [icon.id, icon.name, icon.category, ...(icon.tags ?? [])].some((s) => s?.toLowerCase().includes(q))
@@ -874,100 +869,69 @@ function Boxes({ onOpen }) {
   )
 }
 
+/** The home page's library is a peek: a dozen icons not already shown above, in any style. The whole set has its own page. */
+const PEEK_IDS = ['cloud', 'leaf', 'umbrella', 'home', 'music', 'coffee', 'gift', 'mail', 'pizza', 'cat', 'plane', 'trophy']
+const PEEK = PEEK_IDS.map((id) => byId[id]).filter(Boolean)
+
 function Library({ variant, setVariant }) {
-  const [size, setSize] = useState(32)
-  const [color, setColor] = useState(INKS[0].value)
-  const [trigger, setTrigger] = useState('hover')
-  const [selectedId, setSelectedId] = useState(icons[0].id)
-  const [tunes, setTunes] = useState({})
   const [query, setQuery] = useState('')
-  const [page, setPage] = useState(0)
-  const previewRef = useRef(null)
-  const selected = byId[selectedId]
-  const q = query.trim().toLowerCase()
-  const shown = icons.filter((icon) => matches(icon, q))
+  // a link into the full library, keeping the style picked here
+  const libraryUrl = (q) => {
+    const p = new URLSearchParams()
+    if (variant !== 'glass') p.set('s', variant)
+    if (q) p.set('q', q)
+    const s = p.toString()
+    return s ? `/icons?${s}` : '/icons'
+  }
 
   return (
     <section className="library" id="library" aria-label="Library">
       <div className="library-head">
         <h2>
-          Library <Link className="see-all" to="/icons">See all {COUNT} →</Link>
+          Library <Link className="see-all" to={libraryUrl()}>See all {COUNT} →</Link>
         </h2>
-        <label className="find">
+        <form
+          className="find"
+          role="search"
+          onSubmit={(e) => {
+            e.preventDefault()
+            navigate(libraryUrl(query.trim()))
+          }}
+        >
           <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
             <circle cx="7" cy="7" r="4.8" fill="none" stroke="currentColor" strokeWidth="1.6" />
             <path d="M10.6 10.6L14 14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
           </svg>
-          <input type="search" placeholder={`Search ${COUNT} icons`} value={query} onChange={(e) => {
-              setQuery(e.target.value)
-              setPage(0)
-            }}
+          <input
+            type="search"
+            placeholder={`Search ${COUNT} icons`}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
             aria-label="Search icons"
+            enterKeyHint="search"
           />
-        </label>
+        </form>
         <div className="toolbar" role="group" aria-label="Display options">
           <Seg label="Style" items={VARIANTS.map((v) => [v.id, v.name])} value={variant} onChange={setVariant} />
-          <Seg label="Size" items={SIZES.map((s) => [s, s])} value={size} onChange={setSize} />
-          <Seg label="Trigger" items={TRIGGERS.map((t) => [t.id, t.label])} value={trigger} onChange={setTrigger} />
-          <div className="inks" role="radiogroup" aria-label="Colour">
-            {INKS.map((c) => (
-              <button
-                key={c.value}
-                role="radio"
-                aria-checked={color === c.value}
-                aria-label={c.name}
-                title={c.name}
-                className={`ink${color === c.value ? ' is-on' : ''}`}
-                style={{ '--c': c.value }}
-                onClick={() => setColor(c.value)}
-              />
-            ))}
-          </div>
         </div>
       </div>
 
-      <div className="workspace">
-        <div className="grid">
-          {!shown.length && <p className="empty">Nothing called “{query}”.</p>}
-          {shown.slice(page * PAGE, page * PAGE + PAGE).map((icon) => (
-            <button
-              key={icon.id}
-              className={`card${icon.id === selectedId ? ' is-selected' : ''}`}
-              style={{ color }}
-              aria-pressed={icon.id === selectedId}
-              onClick={() => setSelectedId(icon.id)}
-            >
-              <span className="card-stage">
-                <Lazycon icon={icon} variant={variant} size={size} animate={trigger} tune={tunes[icon.id]} />
-              </span>
-              <span className="card-name">{icon.name}</span>
-            </button>
-          ))}
-          {shown.length > PAGE && (
-            <Pager
-              page={page}
-              pages={Math.ceil(shown.length / PAGE)}
-              total={shown.length}
-              onPage={(p) => {
-                setPage(p)
-                document.getElementById('library')?.scrollIntoView({ behavior: 'smooth' })
-              }}
-            />
-          )}
-        </div>
+      <div className="grid peek">
+        {PEEK.map((icon) => (
+          <Link key={icon.id} className="card" to={libraryUrl(icon.id)}>
+            <span className="card-stage">
+              <Lazycon icon={icon} variant={variant} size={32} />
+            </span>
+            <span className="card-name">{icon.name}</span>
+          </Link>
+        ))}
+      </div>
 
-        <Detail
-          key={selected.id}
-          icon={selected}
-          variant={variant}
-          onVariant={setVariant}
-          color={color}
-          size={size}
-          trigger={trigger}
-          tune={tunes[selected.id] ?? DEFAULT_TUNE}
-          onTune={(t) => setTunes((prev) => ({ ...prev, [selected.id]: t }))}
-          previewRef={previewRef}
-        />
+      <div className="peek-more">
+        <p>Search all {COUNT}, filter by group, tune how each one moves and sounds, and copy the code.</p>
+        <Link className="btn-pill dark" to={libraryUrl()}>
+          Browse all {COUNT} icons <span aria-hidden="true">→</span>
+        </Link>
       </div>
     </section>
   )
