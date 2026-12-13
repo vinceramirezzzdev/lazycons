@@ -1,6 +1,6 @@
 {
   "name": "@lazycons/core",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Zero-dependency runtime for Lazycons: spring motion, synthesized sound, triggers and the lazy personality.",
   "keywords": [
     "icons",

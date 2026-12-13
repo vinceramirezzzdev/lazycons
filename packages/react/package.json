@@ -1,6 +1,6 @@
 {
   "name": "@lazycons/react",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "React wrapper for Lazycons.",
   "keywords": [
     "icons",
@@ -28,7 +28,7 @@
     "react": ">=18"
   },
   "dependencies": {
-    "@lazycons/core": "^0.1.0"
+    "@lazycons/core": "^0.1.1"
   },
   "sideEffects": false,
   "license": "MIT",
