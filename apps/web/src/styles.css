@@ -1912,11 +1912,8 @@ main {
   position: fixed;
   inset: 56px 0 0;
   z-index: 19;
-  /* near-solid white: the page must not show through even where the blur doesn't render
-     (WebKit is flaky with backdrop-filter, so it stays fixed and only opacity animates) */
-  background: rgba(255, 255, 255, 0.96);
-  backdrop-filter: saturate(180%) blur(24px);
-  -webkit-backdrop-filter: saturate(180%) blur(24px);
+  /* solid, no blur: the page must never show through the menu, on any browser */
+  background: var(--bg);
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
@@ -2006,6 +2003,16 @@ main {
 }
 body.no-scroll {
   overflow: hidden;
+}
+/* once the menu has faded in over it, the page underneath is hidden outright */
+.app > main,
+.app > .foot {
+  transition: visibility 0s;
+}
+.app.menu-open > main,
+.app.menu-open > .foot {
+  visibility: hidden;
+  transition: visibility 0s 0.3s;
 }
 .foot a {
   color: inherit;
