@@ -1,7 +1,7 @@
 /*
  * Every sound is synthesized with the Web Audio API: no files are downloaded.
- * Browsers keep audio locked until the first click or key press; until then sounds are
- * skipped, never queued.
+ * Browsers keep audio locked until the first click, tap or key press; until then sounds are
+ * skipped, never queued (only the sound of the tap that unlocks it waits the moment it takes).
  */
 
 let ctx = null
@@ -35,18 +35,28 @@ function init() {
   return ctx
 }
 
-function unlock() {
+// Set for a moment while a resume asked for by a real gesture is in flight: sounds started by that same
+// tap are scheduled on the still-suspended context and play the instant it runs, instead of being lost.
+let resumingUntil = 0
+
+function unlock(e) {
+  // Only these count as a user gesture: a mouse press, a finger or pen lifting, a click, a key.
+  // A finger touching down does not, on phones the resume would just be refused.
+  if (e.type === 'pointerdown' && e.pointerType !== 'mouse') return
   const c = init()
-  if (c && c.state !== 'running') c.resume().then(notify, () => {})
+  if (!c || c.state === 'running' || c.state === 'closed') return
+  resumingUntil = performance.now() + 300
+  c.resume().then(notify, () => {})
 }
 
 if (typeof window !== 'undefined') {
-  for (const ev of ['pointerdown', 'keydown', 'touchstart']) {
+  for (const ev of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) {
     window.addEventListener(ev, unlock, { capture: true, passive: true })
   }
 }
 
 export const isUnlocked = () => !!ctx && ctx.state === 'running'
+const canPlay = () => isUnlocked() || (!!ctx && performance.now() < resumingUntil)
 export const isSoundEnabled = () => enabled
 export const getVolume = () => volume
 export function setSoundEnabled(on) {
@@ -529,7 +539,7 @@ export const MATERIALS = {
  * `key` identifies the icon so fast repeats are softened (or skipped) instead of piling up.
  */
 export function playHits(key, material, hits, { pitch = 600, gain = 1, volume: vol = 1 } = {}) {
-  if (!enabled || !hits.length || !isUnlocked()) return
+  if (!enabled || !hits.length || !canPlay()) return
   const now = ctx.currentTime
   const since = now - (lastPlayed.get(key) ?? -1)
   if (since < 0.05) return

@@ -116,7 +116,16 @@ export function mount(host, icon, options = {}) {
   const target = host.closest(TRIGGER_SELECTOR) || host
 
   if (o.animate === 'hover') {
-    on(target, 'pointerenter', trigger)
+    // A finger has no hover: on touch the icon plays on the tap itself, which is also the gesture
+    // that lets the browser start its sound. (pointerenter would fire on touch-down, before that.)
+    let tapped = false
+    on(target, 'pointerenter', (e) => e.pointerType !== 'touch' && trigger())
+    on(target, 'pointerdown', (e) => (tapped = e.pointerType === 'touch'))
+    on(target, 'click', () => {
+      if (!tapped) return
+      tapped = false
+      trigger()
+    })
     on(target, 'focusin', (e) => {
       if (e.target.matches?.(':focus-visible')) trigger()
     })
