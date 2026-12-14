@@ -602,7 +602,7 @@ main {
   max-width: var(--narrow);
   margin: 72px auto 0;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 14px;
 }
 .feature {
@@ -664,62 +664,246 @@ main {
   background: rgba(255, 255, 255, 0.7);
 }
 
-.art-styles span {
-  margin: 0 -3px;
-}
-.style-heart {
-  display: grid;
-  place-items: center;
-}
-
-.art-motion {
+/* ---- five styles: one sofa that keeps changing its style ---- */
+.art-sofa {
   flex-direction: column;
   gap: 14px;
 }
-.bells {
-  display: flex;
-  gap: 16px;
+.feature-art .sofa-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 120px;
+  height: 104px;
 }
-.bells span {
-  display: inline-flex;
-  transform-origin: 50% 14%;
+.sofa-icon {
+  position: relative;
+  animation: sofa-in 0.45s cubic-bezier(0.34, 1.4, 0.64, 1) both;
 }
-.bells .faint {
-  opacity: 0.3;
+@keyframes sofa-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.9);
+  }
 }
-.timeline {
+.sofa-shadow {
+  position: absolute;
+  bottom: 13px;
+  width: 78px;
+  height: 10px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.14), transparent);
+}
+.sofa-picks {
   position: relative;
   display: flex;
-  justify-content: space-between;
-  width: 228px;
+  padding: 4px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--line);
 }
-.timeline::before {
-  content: '';
+.sofa-thumb {
   position: absolute;
   left: 0;
-  right: 0;
-  top: 50%;
-  height: 1px;
-  background: #d2d2d7;
-}
-.timeline i {
-  position: relative;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
+  top: 4px;
+  bottom: 4px;
+  border-radius: 999px;
   background: var(--ink);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+  transition:
+    transform 0.55s cubic-bezier(0.34, 1.32, 0.64, 1),
+    width 0.55s cubic-bezier(0.34, 1.32, 0.64, 1);
 }
-.timeline i:first-child,
-.timeline i:last-child {
-  background: #d2d2d7;
-}
-.timeline-labels {
-  display: flex;
-  justify-content: space-between;
-  width: 228px;
-  margin-top: -8px;
+.feature-art .sofa-picks button {
+  position: relative;
+  padding: 6px 8px;
+  border-radius: 999px;
   font-size: 11px;
+  font-weight: 500;
   color: var(--muted);
+  transition: color 0.3s;
+}
+.feature-art .sofa-picks button.is-on {
+  color: #fff;
+  transition-delay: 0.08s;
+}
+.feature-art .sofa-picks button:not(.is-on):hover {
+  color: var(--ink);
+}
+
+/* ---- a motion for each: the alarm rings, gets snoozed, rings again ---- */
+.art-alarm {
+  flex-direction: column;
+  gap: 14px;
+}
+.feature-art .alarm-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 120px;
+  height: 104px;
+}
+.alarm-stage .lazycon {
+  transition:
+    transform 0.6s cubic-bezier(0.34, 1.3, 0.64, 1),
+    opacity 0.6s;
+}
+.is-snoozed .alarm-stage .lazycon {
+  transform: translateY(4px) rotate(-10deg);
+  opacity: 0.75;
+}
+/* buzz marks either side while it rings */
+.alarm-buzz i {
+  position: absolute;
+  top: 34px;
+  width: 10px;
+  height: 22px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  opacity: 0;
+}
+.alarm-buzz i:first-child {
+  left: 14px;
+  border-right-color: transparent;
+  border-top-color: transparent;
+  border-bottom-color: transparent;
+}
+.alarm-buzz i:last-child {
+  right: 14px;
+  border-left-color: transparent;
+  border-top-color: transparent;
+  border-bottom-color: transparent;
+}
+.is-ringing .alarm-buzz i {
+  animation: buzz 0.42s ease-out infinite;
+}
+.is-ringing .alarm-buzz i:last-child {
+  animation-delay: 0.21s;
+}
+@keyframes buzz {
+  0% {
+    opacity: 0.6;
+    transform: scale(0.8);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.35);
+  }
+}
+.alarm-z {
+  position: absolute;
+  right: 18px;
+  top: 14px;
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+.alarm-z i {
+  position: absolute;
+  font-style: normal;
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--muted);
+  animation: z-drift 2.4s ease-in-out infinite;
+}
+.alarm-z i:nth-child(2) {
+  left: 10px;
+  top: -9px;
+  font-size: 12px;
+  animation-delay: -0.8s;
+}
+.alarm-z i:nth-child(3) {
+  left: 20px;
+  top: -18px;
+  font-size: 10px;
+  animation-delay: -1.6s;
+}
+.is-snoozed .alarm-z {
+  opacity: 1;
+}
+
+/* ---- a sound for each: a scope that draws the shape of each icon's sound ---- */
+.art-scope {
+  height: auto;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 0 4px;
+}
+.scope {
+  position: relative;
+  width: 100%;
+  height: 96px;
+  border-radius: 16px;
+  background:
+    linear-gradient(0deg, transparent calc(50% - 0.5px), rgba(0, 0, 0, 0.08) calc(50% - 0.5px), rgba(0, 0, 0, 0.08) calc(50% + 0.5px), transparent calc(50% + 0.5px)),
+    linear-gradient(180deg, #fbfbfd, #ececf0);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.04);
+  overflow: hidden;
+}
+.scope-name {
+  position: absolute;
+  top: 9px;
+  left: 14px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink);
+}
+.scope-name b {
+  margin-left: 4px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.scope-bars {
+  position: absolute;
+  inset: 22px 14px 10px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.scope-bars i {
+  flex: 1;
+  height: 100%;
+  border-radius: 1px;
+  background: var(--ink);
+  transform: scaleY(var(--h));
+  animation: bar-in 0.5s cubic-bezier(0.2, 0.8, 0.3, 1) calc(var(--i) * 8ms) both;
+}
+@keyframes bar-in {
+  from {
+    opacity: 0.25;
+    transform: scaleY(0.03);
+  }
+}
+.voices {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+  width: 100%;
+}
+.feature-art .voice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 4px 8px;
+  border-radius: 14px;
+  transition: background 0.2s;
+}
+.voice span {
+  font-size: 12px;
+  color: var(--muted);
+  transition: color 0.2s;
+}
+.feature-art .voice:hover,
+.feature-art .voice.is-on {
+  background: #fff;
+}
+.voice.is-on span {
+  color: var(--ink);
+}
+@media (max-width: 640px) {
+  .voices {
+    grid-template-columns: repeat(3, 1fr);
+  }
 }
 
 .art-lazy {
@@ -1499,6 +1683,10 @@ main {
   .app.is-dozing .card::after,
   .app.is-dozing .stage::after,
   .bed-z i,
+  .alarm-z i,
+  .alarm-buzz i,
+  .scope-bars i,
+  .sofa-icon,
   .room-ring i {
     animation: none;
   }
@@ -2189,6 +2377,71 @@ body.no-scroll {
   background: var(--surface);
   font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   font-size: 0.88em;
+  color: var(--ink);
+}
+/* ---------- terms and privacy: the same width as home, lined up with the header ---------- */
+.legal {
+  flex: 1;
+  width: 100%;
+  max-width: calc(var(--wide) + 40px);
+  margin: 0 auto;
+  padding: 64px 20px 96px;
+}
+.legal-body h1 {
+  margin: 0;
+  font-size: 30px;
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+.legal-date {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.legal-short {
+  margin: 28px 0 8px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: var(--surface);
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--ink);
+}
+.legal-short b {
+  font-weight: 600;
+}
+.legal-body section {
+  padding-top: 32px;
+}
+.legal-body h2 {
+  margin: 0 0 8px;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+.legal-body section p {
+  margin: 0 0 12px;
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: var(--soft);
+}
+.legal-body a {
+  color: var(--ink);
+  text-decoration: none;
+  font-weight: 500;
+}
+.legal-body a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.legal-body code {
+  padding: 1px 5px;
+  border-radius: 6px;
+  background: var(--surface);
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 0.86em;
   color: var(--ink);
 }
 .doc-note {

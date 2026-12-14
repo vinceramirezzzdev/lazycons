@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { Lazycon } from '@lazycons/react'
 import * as iconModule from '@lazycons/icons'
+import { Privacy, Terms } from './Legal.jsx'
 import {
-  compile,
   defineElement,
   getState,
   isSoundEnabled,
@@ -204,10 +204,24 @@ export default function App() {
   const lazy = useSyncExternalStore(subscribe, getState)
   const audio = useAudio()
   const route = useRoute()
-  const page = route.startsWith('/icons') ? 'icons' : route.startsWith('/docs') ? 'docs' : 'home'
+  const page = route.startsWith('/icons')
+    ? 'icons'
+    : route.startsWith('/docs')
+      ? 'docs'
+      : route.startsWith('/terms')
+        ? 'terms'
+        : route.startsWith('/privacy')
+          ? 'privacy'
+          : 'home'
   const [menu, setMenu] = useState(false)
   useEffect(() => {
-    document.title = { icons: 'All icons · Lazycons', docs: 'Docs · Lazycons', home: 'Lazycons · Icons for the lazy' }[page]
+    document.title = {
+      icons: 'All icons · Lazycons',
+      docs: 'Docs · Lazycons',
+      terms: 'Terms · Lazycons',
+      privacy: 'Privacy · Lazycons',
+      home: 'Lazycons · Icons for the lazy',
+    }[page]
     setMenu(false)
   }, [page, route])
   useEffect(() => {
@@ -270,10 +284,20 @@ export default function App() {
         </nav>
       </div>
 
-      {page === 'icons' ? <AllIcons key={route} /> : page === 'docs' ? <Docs /> : <Home lazy={lazy} audio={audio} />}
+      {page === 'icons' ? (
+        <AllIcons key={route} />
+      ) : page === 'docs' ? (
+        <Docs />
+      ) : page === 'terms' ? (
+        <Terms />
+      ) : page === 'privacy' ? (
+        <Privacy />
+      ) : (
+        <Home lazy={lazy} audio={audio} />
+      )}
 
       <footer className="foot">
-        Lazycons · icons for the lazy · <Link to="/docs">Docs</Link> · <Link to="/icons">All icons</Link> · MIT · Developed by lazzzydev
+        Lazycons · icons for the lazy · <Link to="/docs">Docs</Link> · <Link to="/icons">All icons</Link> · <Link to="/terms">Terms</Link> · <Link to="/privacy">Privacy</Link> · MIT · Developed by lazzzydev
       </footer>
     </div>
   )
@@ -355,17 +379,6 @@ function Sampler() {
   )
 }
 
-/** The bell's real swing, sampled from the same spring that animates it. */
-function useBellFrames() {
-  return useMemo(() => {
-    const kf = compile(bell, null, 0.5).parts.body.keyframes
-    return [0, 0.17, 0.32, 0.47, 1.1].map((t) => {
-      const f = kf[Math.min(kf.length - 1, Math.round(t * 60))]
-      const deg = Number(/rotate\(([-\d.]+)deg\)/.exec(f.transform)?.[1] ?? 0)
-      return { t, deg }
-    })
-  }, [])
-}
 
 /**
  * The hero wall. The tiles never sit still: now and then a row or a column slides round like a
@@ -682,8 +695,196 @@ function Bed({ lazy }) {
   )
 }
 
+const REDUCED = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
+
+/** True while the element is on screen: the little demos below only run while someone can see them. */
+function useInView(ref) {
+  const [seen, setSeen] = useState(false)
+  useEffect(() => {
+    const el = ref.current
+    if (!el || !('IntersectionObserver' in window)) return
+    const io = new IntersectionObserver(([e]) => setSeen(e.isIntersecting))
+    io.observe(el)
+    return () => io.disconnect()
+  }, [ref])
+  return seen
+}
+
+/**
+ * Five styles, one sofa: it changes style every so often and gives a little silent bounce each time,
+ * as if someone just sat down. Pick a style yourself and it sits there a while (with sound).
+ */
+function StyleSofa({ lazy }) {
+  const ref = useRef(null)
+  const iconRef = useRef(null)
+  const [pick, setPick] = useState({ i: 0, by: 'auto' })
+  const holdUntil = useRef(0)
+  const run = useInView(ref) && !lazy.dozing && !REDUCED
+  useEffect(() => {
+    if (!run) return
+    const t = setInterval(() => {
+      if (performance.now() < holdUntil.current) return
+      setPick((p) => ({ i: (p.i + 1) % VARIANTS.length, by: 'auto' }))
+    }, 1500)
+    return () => clearInterval(t)
+  }, [run])
+  useEffect(() => {
+    const id = requestAnimationFrame(() => iconRef.current?.play({ sound: pick.by === 'user' }))
+    return () => cancelAnimationFrame(id)
+  }, [pick])
+  const choose = (i) => {
+    holdUntil.current = performance.now() + 4500
+    setPick({ i, by: 'user' })
+  }
+  // the dark pill slides (and stretches) from one style's label to the next
+  const picksRef = useRef(null)
+  const [thumb, setThumb] = useState(null)
+  useLayoutEffect(() => {
+    const box = picksRef.current
+    if (!box) return
+    const measure = () => {
+      const b = box.querySelectorAll('button')[pick.i]
+      if (b) setThumb({ x: b.offsetLeft, w: b.offsetWidth })
+    }
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(box)
+    return () => ro.disconnect()
+  }, [pick.i])
+  const v = VARIANTS[pick.i]
+  return (
+    <div className="feature-art art-sofa" ref={ref}>
+      <button className="sofa-stage" onClick={() => iconRef.current?.play()} aria-label={`Sofa, ${v.name}`}>
+        <Lazycon key={v.id} ref={iconRef} icon={byId.sofa} variant={v.id} size={84} animate="none" className="sofa-icon" />
+        <span className="sofa-shadow" aria-hidden="true" />
+      </button>
+      <div className="sofa-picks" role="radiogroup" aria-label="Style" ref={picksRef}>
+        <span
+          className="sofa-thumb"
+          aria-hidden="true"
+          style={thumb ? { width: thumb.w, transform: `translateX(${thumb.x}px)` } : { opacity: 0 }}
+        />
+        {VARIANTS.map((s, i) => (
+          <button key={s.id} role="radio" aria-checked={i === pick.i} className={i === pick.i ? 'is-on' : ''} onClick={() => choose(i)}>
+            {s.name}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/** A motion for each: the alarm rings, someone hits snooze, it dozes a little, then rings again. */
+const RING_FOR = 1700
+const SNOOZE_FOR = 2600
+function SnoozeAlarm({ lazy }) {
+  const ref = useRef(null)
+  const alarmRef = useRef(null)
+  const [snoozed, setSnoozed] = useState(false)
+  const run = useInView(ref) && !lazy.dozing && !REDUCED
+  useEffect(() => {
+    if (!run) return
+    const timers = []
+    const later = (fn, ms) => timers.push(setTimeout(fn, ms))
+    if (snoozed) later(() => setSnoozed(false), SNOOZE_FOR)
+    else {
+      for (let t = 0; t < RING_FOR; t += 420) later(() => alarmRef.current?.play({ sound: false }), t + 150)
+      later(() => setSnoozed(true), RING_FOR + 400)
+    }
+    return () => timers.forEach(clearTimeout)
+  }, [run, snoozed])
+  const ringing = run && !snoozed
+  return (
+    <div className={`feature-art art-alarm${snoozed ? ' is-snoozed' : ''}${ringing ? ' is-ringing' : ''}`} ref={ref}>
+      <button
+        className="alarm-stage"
+        onClick={() => {
+          alarmRef.current?.play()
+          setSnoozed(false)
+        }}
+        aria-label="Ring the alarm"
+      >
+        <span className="alarm-buzz" aria-hidden="true">
+          <i />
+          <i />
+        </span>
+        <Lazycon ref={alarmRef} icon={byId.alarm} variant="glass" size={64} animate="none" />
+        <span className="alarm-z" aria-hidden="true">
+          <i>z</i>
+          <i>z</i>
+          <i>z</i>
+        </span>
+      </button>
+      <button className="bed-pill" onClick={() => setSnoozed(true)} disabled={snoozed}>
+        {snoozed ? '5 more minutes…' : 'Snooze'}
+      </button>
+    </div>
+  )
+}
+
+/**
+ * A sound for each: every icon is made of something, and the scope draws the shape of its sound,
+ * left to right, as it rings out: the long ring of brass, the two clicks of a shutter, a drip and its echo.
+ */
+const VOICES = ['bell', 'coffee', 'camera', 'lock', 'drop', 'rocket'].map((id) => byId[id]).filter(Boolean)
+const BARS = 96
+const after = (t, at, k) => (t >= at ? Math.exp(-(t - at) * k) : 0)
+const SHAPES = {
+  metal: (t) => Math.exp(-t * 2.4) * (0.78 + 0.22 * Math.cos(t * 34)),
+  bubble: (t) => Math.exp(-t * 5.5) * (0.5 + 0.5 * Math.abs(Math.sin(t * 24))),
+  shutter: (t) => after(t, 0, 24) + 0.85 * after(t, 0.24, 22),
+  latch: (t) => 0.95 * after(t, 0, 30) + 0.7 * after(t, 0.13, 18),
+  drip: (t) => Math.exp(-t * 8) * (0.55 + 0.45 * Math.sin(t * 46) ** 2) + 0.4 * after(t, 0.42, 12),
+  rocket: (t) => (t < 0.32 ? 0.2 + (t / 0.32) * 0.8 : Math.exp(-(t - 0.32) * 2.4)),
+}
+function waveOf(material) {
+  const shape = SHAPES[material] ?? SHAPES.bubble
+  let seed = material.length * 97
+  const noise = () => ((seed = (seed * 16807) % 2147483647) / 2147483647)
+  return Array.from({ length: BARS }, (_, i) => Math.max(0.015, Math.min(1, shape(i / BARS) * (0.8 + 0.2 * noise()))))
+}
+function SoundScope() {
+  const [sel, setSel] = useState(0)
+  const [hit, setHit] = useState(0)
+  const refs = useRef([])
+  const voice = VOICES[sel]
+  const wave = useMemo(() => waveOf(voice.sound.material), [voice])
+  const trigger = (i) => {
+    setSel(i)
+    setHit((h) => h + 1)
+    refs.current[i]?.play()
+  }
+  return (
+    <div className="feature-art art-scope">
+      <div className="scope" aria-hidden="true">
+        <span className="scope-name">
+          {voice.name} <b>{MATERIAL_LABEL[voice.sound.material]}</b>
+        </span>
+        <div className="scope-bars" key={hit}>
+          {wave.map((a, i) => (
+            <i key={i} style={{ '--h': a.toFixed(3), '--i': i }} />
+          ))}
+        </div>
+      </div>
+      <div className="voices">
+        {VOICES.map((icon, i) => (
+          <button
+            key={icon.id}
+            className={`voice${i === sel ? ' is-on' : ''}`}
+            onPointerEnter={(e) => e.pointerType === 'mouse' && trigger(i)}
+            onClick={() => trigger(i)}
+            aria-label={`Play ${icon.name}, ${MATERIAL_LABEL[icon.sound.material]}`}
+          >
+            <Lazycon ref={(el) => (refs.current[i] = el)} icon={icon} variant="glass" size={34} animate="none" />
+            <span>{MATERIAL_LABEL[icon.sound.material]}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 function Features({ lazy }) {
-  const frames = useBellFrames()
   const lazyRef = useRef(null)
   return (
     <section className="features" id="features" aria-label="What they do">
@@ -698,38 +899,21 @@ function Features({ lazy }) {
       </article>
 
       <article className="feature">
-        <div className="feature-art art-styles">
-          {VARIANTS.map((v, i) => (
-            <span key={v.id} style={{ zIndex: i }}>
-              <Playable icon={heart} variant={v.id} size={52} className="style-heart" label={`Heart, ${v.name}`} />
-            </span>
-          ))}
-        </div>
+        <StyleSofa lazy={lazy} />
         <h3>Five styles</h3>
-        <p>Solid, outline, duotone, glass and pillow.</p>
+        <p>One sofa, five ways to sit on it.</p>
       </article>
 
       <article className="feature">
-        <div className="feature-art art-motion">
-          <div className="bells">
-            {frames.map((f, i) => (
-              <span key={f.t} className={i === 0 || i === frames.length - 1 ? 'faint' : ''} style={{ transform: `rotate(${f.deg}deg)` }}>
-                <Lazycon icon={bell} variant="solid" size={30} animate="none" sound={false} />
-              </span>
-            ))}
-          </div>
-          <div className="timeline">
-            {frames.map((f) => (
-              <i key={f.t} />
-            ))}
-          </div>
-          <div className="timeline-labels">
-            <span>0 s</span>
-            <span>{frames[frames.length - 1].t} s</span>
-          </div>
-        </div>
+        <SnoozeAlarm lazy={lazy} />
         <h3>A motion for each</h3>
-        <p>Real spring physics. A bell swings, a lid bounces shut.</p>
+        <p>Real spring physics. It rings, you hit snooze, it rings again.</p>
+      </article>
+
+      <article className="feature wide">
+        <SoundScope />
+        <h3>A sound for each</h3>
+        <p>Every icon is made of something: brass, a bubble, a shutter, a latch. Tap one and watch it ring out.</p>
       </article>
 
       <article className="feature">
