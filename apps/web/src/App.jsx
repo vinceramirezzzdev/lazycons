@@ -710,6 +710,39 @@ function useInView(ref) {
   return seen
 }
 
+/** A row of choices with a dark pill that slides (and stretches) from the picked one to the next. */
+function SlidePill({ items, value, onChange, label, className = '' }) {
+  const ref = useRef(null)
+  const [thumb, setThumb] = useState(null)
+  const at = items.findIndex((it) => it.id === value)
+  useLayoutEffect(() => {
+    const box = ref.current
+    if (!box) return
+    const measure = () => {
+      const b = box.querySelectorAll('button')[at]
+      if (b) setThumb({ x: b.offsetLeft, w: b.offsetWidth })
+    }
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(box)
+    return () => ro.disconnect()
+  }, [at])
+  return (
+    <div className={`slide-pill ${className}`} role="radiogroup" aria-label={label} ref={ref}>
+      <span
+        className="slide-thumb"
+        aria-hidden="true"
+        style={thumb ? { width: thumb.w, transform: `translateX(${thumb.x}px)` } : { opacity: 0 }}
+      />
+      {items.map((it, i) => (
+        <button key={it.id} role="radio" aria-checked={i === at} className={i === at ? 'is-on' : ''} onClick={() => onChange(it.id)}>
+          {it.name}
+        </button>
+      ))}
+    </div>
+  )
+}
+
 /**
  * Five styles, one sofa: it changes style every so often and gives a little silent bounce each time,
  * as if someone just sat down. Pick a style yourself and it sits there a while (with sound).
@@ -736,21 +769,6 @@ function StyleSofa({ lazy }) {
     holdUntil.current = performance.now() + 4500
     setPick({ i, by: 'user' })
   }
-  // the dark pill slides (and stretches) from one style's label to the next
-  const picksRef = useRef(null)
-  const [thumb, setThumb] = useState(null)
-  useLayoutEffect(() => {
-    const box = picksRef.current
-    if (!box) return
-    const measure = () => {
-      const b = box.querySelectorAll('button')[pick.i]
-      if (b) setThumb({ x: b.offsetLeft, w: b.offsetWidth })
-    }
-    measure()
-    const ro = new ResizeObserver(measure)
-    ro.observe(box)
-    return () => ro.disconnect()
-  }, [pick.i])
   const v = VARIANTS[pick.i]
   return (
     <div className="feature-art art-sofa" ref={ref}>
@@ -758,18 +776,7 @@ function StyleSofa({ lazy }) {
         <Lazycon key={v.id} ref={iconRef} icon={byId.sofa} variant={v.id} size={84} animate="none" className="sofa-icon" />
         <span className="sofa-shadow" aria-hidden="true" />
       </button>
-      <div className="sofa-picks" role="radiogroup" aria-label="Style" ref={picksRef}>
-        <span
-          className="sofa-thumb"
-          aria-hidden="true"
-          style={thumb ? { width: thumb.w, transform: `translateX(${thumb.x}px)` } : { opacity: 0 }}
-        />
-        {VARIANTS.map((s, i) => (
-          <button key={s.id} role="radio" aria-checked={i === pick.i} className={i === pick.i ? 'is-on' : ''} onClick={() => choose(i)}>
-            {s.name}
-          </button>
-        ))}
-      </div>
+      <SlidePill label="Style" items={VARIANTS} value={v.id} onChange={(id) => choose(VARIANTS.findIndex((s) => s.id === id))} />
     </div>
   )
 }
@@ -976,80 +983,178 @@ function Features({ lazy }) {
   )
 }
 
-/** One box per style, fanned out on an arc. The front shows one big icon in that style. */
-const BOX_HERO = { solid: 'rocket', outline: 'bell', duotone: 'flame', glass: 'heart', pillow: 'cloud' }
-const BOX_STRIP = ['sun', 'chat', 'star', 'camera', 'moon']
-/** Glass sits in the middle of the arc. */
-const BOX_ORDER = ['solid', 'outline', 'glass', 'duotone', 'pillow'].map((id) => VARIANTS.find((v) => v.id === id))
+/**
+ * In the box: every icon comes in five styles. Two ways to show it, picked with the pill up top:
+ * a TV you flip through with a remote, and a chest of drawers.
+ * Each one surfs through the styles by itself while it's on screen, and stops while you're using it.
+ */
+const SHOW_IDS = ['bell', 'heart', 'rocket', 'chat', 'star', 'camera', 'sun', 'moon']
+const SHOW = SHOW_IDS.map((id) => byId[id]).filter(Boolean)
+/** When you pick a style, the heart is the one you hear. */
+const VOICE = Math.max(0, SHOW.findIndex((icon) => icon.id === 'heart'))
+const BOX_CONCEPTS = [
+  { id: 'tv', name: 'Channels', title: 'five channels', line: 'Flip through the styles without getting up. Every icon, all moving, all with sound.' },
+  { id: 'drawers', name: 'Drawers', title: 'five drawers', line: 'One drawer per style. Pull one out and every icon is folded inside, moving and with sound.' },
+]
+const nextStyle = (id) => VARIANTS[(VARIANTS.findIndex((v) => v.id === id) + 1) % VARIANTS.length].id
+
+/** Plays a row of icons one after another, silently, whenever the style changes (the heart aloud if you picked it). */
+function usePlayRow(refs, sel, from = 240) {
+  useEffect(() => {
+    const aloud = sel.by === 'user'
+    // the heart you picked answers right away; the rest follow once the picture is up
+    const timers = refs.current.map((r, i) =>
+      setTimeout(() => r?.play({ sound: aloud && i === VOICE }), aloud && i === VOICE ? 0 : from + i * 70),
+    )
+    return () => timers.forEach(clearTimeout)
+  }, [refs, sel, from])
+}
 
 function Boxes({ onOpen }) {
-  const [picked, setPicked] = useState('glass')
-  const faces = useMemo(
-    () =>
-      Object.fromEntries(
-        VARIANTS.map((v) => [
-          v.id,
-          {
-            hero: toSvg(byId[BOX_HERO[v.id]] ?? icons[0], { variant: v.id, size: 64 }),
-            strip: BOX_STRIP.map((id) => byId[id]).filter(Boolean).map((i) => toSvg(i, { variant: v.id, size: 13 })).join(''),
-          },
-        ]),
-      ),
-    [],
-  )
-  const name = VARIANTS.find((v) => v.id === picked)?.name
+  const ref = useRef(null)
+  const [concept, setConcept] = useState('tv')
+  const [sel, setSel] = useState({ id: 'glass', by: 'auto' })
+  const holdUntil = useRef(0)
+  const seen = useInView(ref)
+  useEffect(() => {
+    if (!seen || REDUCED) return
+    const t = setInterval(() => {
+      if (performance.now() < holdUntil.current) return
+      setSel((s) => ({ id: nextStyle(s.id), by: 'auto' }))
+    }, 2800)
+    return () => clearInterval(t)
+  }, [seen])
+  const hold = (ms = 6000) => (holdUntil.current = performance.now() + ms)
+  const pick = (id) => {
+    hold()
+    setSel({ id, by: 'user' })
+  }
+  const name = VARIANTS.find((v) => v.id === sel.id)?.name
+  const c = BOX_CONCEPTS.find((x) => x.id === concept)
+  const Scene = { tv: TvScene, drawers: DrawerScene }[concept]
   return (
     <section className="boxes" aria-label="In the box">
-      <h2>In the box</h2>
+      <div className="boxes-head">
+        <h2>In the box</h2>
+        <SlidePill label="How to show it" items={BOX_CONCEPTS} value={concept} onChange={setConcept} />
+      </div>
       <div className="box-card">
-        <div className="box-stage">
+        <div className="box-stage" ref={ref} onPointerEnter={() => hold(60000)} onPointerLeave={() => hold(1500)}>
           <div className="box-head">
             <p>
               {name} <span>· every icon in this style</span>
             </p>
-            <button className="btn-pill white small" onClick={() => onOpen(picked)}>
+            <button className="btn-pill white small" onClick={() => onOpen(sel.id)}>
               Open in library
             </button>
           </div>
-          <div className="shelf">
-            {BOX_ORDER.map((v, i) => (
-              <button
-                key={v.id}
-                className={`box${picked === v.id ? ' is-picked' : ''}`}
-                style={{ '--k': i - 2, '--abs': Math.abs(i - 2) }}
-                onPointerEnter={() => setPicked(v.id)}
-                onFocus={() => setPicked(v.id)}
-                onClick={() => onOpen(v.id)}
-                aria-label={`${v.name}: open in the library`}
-              >
-                <span className="box-3d">
-                  <span className="face front">
-                    <span className="box-brand">
-                      <span className="box-mark" dangerouslySetInnerHTML={{ __html: MARK_SVG }} />
-                      lazycons
-                    </span>
-                    <span className="box-hero" dangerouslySetInnerHTML={{ __html: faces[v.id].hero }} />
-                    <span className="box-strip" dangerouslySetInnerHTML={{ __html: faces[v.id].strip }} />
-                    <span className="box-name">{v.name}</span>
-                    <span className="box-sub">{COUNT} icons · motion · sound</span>
-                  </span>
-                  <span className="face side right">
-                    <span>Lazycons · {v.name}</span>
-                  </span>
-                  <span className="face side left">
-                    <span>Lazycons · {v.name}</span>
-                  </span>
-                  <span className="face top" />
-                </span>
-              </button>
-            ))}
-            <span className="shelf-shadow" aria-hidden="true" />
-          </div>
+          <Scene key={concept} sel={sel} pick={pick} />
         </div>
-        <h3>{COUNT} icons, five boxes</h3>
-        <p>Sky, home and interface, money, media and fun. All on a 24 px grid, all moving, all with sound.</p>
+        <h3>
+          {COUNT} icons, {c.title}
+        </h3>
+        <p>{c.line}</p>
       </div>
     </section>
+  )
+}
+
+/** A: an old TV with rabbit ears, and a remote with a button per style. Changing channel crackles a little. */
+function TvScene({ sel, pick }) {
+  const refs = useRef([])
+  usePlayRow(refs, sel, 320)
+  const ch = VARIANTS.findIndex((v) => v.id === sel.id)
+  return (
+    <div className="scene tv-scene">
+      <div className="tv">
+        <span className="tv-ears" aria-hidden="true">
+          <i />
+          <i />
+        </span>
+        <div className="tv-body">
+          <div className="tv-screen">
+            <div className="tv-picture" key={sel.id}>
+              <div className="tv-grid">
+                {SHOW.map((icon, i) => (
+                  <Lazycon key={icon.id} ref={(r) => (refs.current[i] = r)} icon={icon} variant={sel.id} size={28} animate="none" />
+                ))}
+              </div>
+              <span className="tv-osd">
+                CH {ch + 1} · {VARIANTS[ch].name.toUpperCase()}
+              </span>
+              <span className="tv-static" aria-hidden="true" />
+            </div>
+          </div>
+          <div className="tv-side" aria-hidden="true">
+            <i />
+            <i />
+            <span />
+          </div>
+        </div>
+        <span className="tv-legs" aria-hidden="true">
+          <i />
+          <i />
+        </span>
+      </div>
+      <div className="remote" role="radiogroup" aria-label="Channel">
+        <span className="remote-led" aria-hidden="true" />
+        {VARIANTS.map((v, i) => (
+          <button
+            key={v.id}
+            role="radio"
+            aria-checked={i === ch}
+            aria-label={`Channel ${i + 1}, ${v.name}`}
+            className={i === ch ? 'is-on' : ''}
+            onClick={() => pick(v.id)}
+          >
+            {i + 1}
+          </button>
+        ))}
+        <span className="remote-brand" aria-hidden="true">
+          lazy
+        </span>
+      </div>
+    </div>
+  )
+}
+
+/** B: a chest of five drawers, one per style. The picked one slides out and its icons peek over the edge. */
+function DrawerScene({ sel, pick }) {
+  const refs = useRef([])
+  const open = VARIANTS.findIndex((v) => v.id === sel.id)
+  usePlayRow(refs, sel, 300)
+  return (
+    <div className="scene chest-scene">
+      <div className="chest">
+        <span className="chest-top" aria-hidden="true" />
+        {VARIANTS.map((v, d) => (
+          <div key={v.id} className={`chest-drawer${d === open ? ' is-open' : ''}`}>
+            <div className="chest-inside">
+              <div className="chest-row">
+                {SHOW.slice(0, 7).map((icon, i) => (
+                  <Lazycon
+                    key={icon.id}
+                    ref={d === open ? (r) => (refs.current[i] = r) : undefined}
+                    icon={icon}
+                    variant={v.id}
+                    size={24}
+                    animate="none"
+                  />
+                ))}
+              </div>
+            </div>
+            <button className="chest-front" onClick={() => pick(v.id)} aria-pressed={d === open} aria-label={`${v.name} drawer`}>
+              <span className="chest-label">{v.name}</span>
+              <span className="chest-knob" aria-hidden="true" />
+            </button>
+          </div>
+        ))}
+        <span className="chest-legs" aria-hidden="true">
+          <i />
+          <i />
+        </span>
+      </div>
+    </div>
   )
 }
 
